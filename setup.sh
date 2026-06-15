@@ -28,6 +28,18 @@ sudo apt update
 # Install required dependencies.
 sudo apt install -y xpra xpra-html5 xvfb wget zlib1g-dev libfuse2t64 libasound2t64 curl wmctrl fonts-noto-color-emoji
 
+# Patch xpra-html5 Client.js: replace the win.decorations gate with !win.override_redirect
+# so that frameless Electron windows (like Obsidian) appear in the floating window list.
+# xpra-html5 v20 introduced a check that excludes undecorated windows from the menu bar,
+# but the correct exclusion criterion is override_redirect (true popups/tooltips), not decorations.
+CLIENT_JS="/usr/share/xpra/www/js/Client.js"
+if [ -f "$CLIENT_JS" ]; then
+  sudo sed -i 's/} else if (win \&\& win\.decorations) {/} else if (win \&\& !win.override_redirect) {/' "$CLIENT_JS"
+  echo "Patched $CLIENT_JS: frameless windows will now appear in the floating menu bar."
+else
+  echo "WARNING: $CLIENT_JS not found — skipping floating menu bar patch."
+fi
+
 # Download the latest Obsidian AppImage (ARM64).
 OBSIDIAN_TAG=$(curl -fsSL https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+')
 OBSIDIAN_VERSION=${OBSIDIAN_TAG#v}
